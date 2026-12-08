@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biorreactor BR-01 interactivo</title>
+<meta name="claude:search" content="Aplicación didáctica interactiva para diseñar el sistema térmico de un biorreactor de tanque agitado: balance de energía, chaqueta de enfriamiento, aislamiento, transitorios de conducción, convección, radiación de cuerpo negro, intercambiadores y esterilización con vapor. Se mueven controles deslizantes y las gráficas y resultados se recalculan al instante. Parecida a una calculadora de ingeniería o a una hoja de especificaciones de un fermentador.">
+<style>
+/* VOICE everyday learning tool for engineering students, precise and calm
+   IDEA the equipment data sheet of a stainless fermenter: one page per topic, inputs on the left, results stamped on the right
+   PICTURE the live result: a drawn reactor with its jacket in tab 1, and a live chart in every tab
+   COLOUR white ground, IPN guinda band, cooling-water blue, steam orange as the sharp accent
+   TYPE Times New Roman throughout (as the course requires), variables in italics, units in [ ]
+   LAYOUT laptop: controls column + results/chart column; phone: title, result, chart, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15101a);--ink:light-dark(#1b1620,#efe9f0);--mut:light-dark(#5d5563,#b4aab8);--line:light-dark(#ddd6df,#3a3040);--pan:light-dark(#f7f3f6,#1f1825);--gui:#6c1d45;--gui2:light-dark(#6c1d45,#d77aa6);--agua:light-dark(#1769aa,#5fb0f0);--vap:light-dark(#d9480f,#ff8a4c);--ok:light-dark(#1d7a3a,#5bd17f);--bad:light-dark(#b3261e,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif;overflow-x:clip}
+i,.v{font-style:italic}
+header{background:var(--gui);color:#fff;padding:22px max(4vw,16px) 0}
+header h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:#f3dbe7;font-size:17px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:16px;min-height:44px;display:flex;align-items:center;background:rgba(255,255,255,.08)}
+nav a:hover{background:rgba(255,255,255,.18)}
+nav a[aria-current=true]{background:var(--bg);color:var(--ink);font-weight:700}
+main{padding:24px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+section.tab{display:none}section.tab.on{display:block}
+.lay{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr)}.lay>.ctl{order:2}}
+.ctl{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.ctl h3{margin:4px 0 8px;font-size:18px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:2px 10px;align-items:center;margin:8px 0 12px}
+.row label{grid-column:1/-1;font-size:16px}
+.row input[type=range]{width:100%;accent-color:var(--gui2);height:30px}
+.row input[type=number],select{font:16px "Times New Roman",Times,serif;padding:6px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-height:40px}
+select{margin:4px 0 10px}
+button{font:16px "Times New Roman",Times,serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--gui2);background:transparent;color:var(--gui2);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--gui2) 12%,transparent)}
+:focus-visible{outline:3px solid var(--agua);outline-offset:2px}
+.verd{font-size:clamp(20px,2.4vw,26px);line-height:1.25;margin:0 0 14px;font-weight:700}
+.verd.ok{color:var(--ok)}.verd.bad{color:var(--bad)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:0 0 16px}
+.figs div{border-top:3px solid var(--gui2);padding:6px 2px 0}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;white-space:nowrap}
+.figs span{font-size:15px;color:var(--mut)}
+.cw{margin:6px 0 18px}
+.fig{position:relative;min-height:330px}
+.cw.sm .fig{min-height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px;margin-top:4px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg span::before{content:'';width:18px;height:3px;background:var(--c);border-top:var(--d,0)}
+svg text{font-family:"Times New Roman",Times,serif;font-size:14px;fill:var(--ink)}
+svg .lab{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars .b{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;margin:5px 0;font-size:16px}
+.bars .t{height:16px;position:relative;background:var(--pan);border-radius:3px}
+.bars .t i{position:absolute;top:0;bottom:0;border-radius:3px}
+.bars .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.1;margin:0 0 6px}
+h4{font-size:19px;margin:18px 0 6px}
+.note{color:var(--mut);font-size:15px;margin:4px 0 12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq{background:var(--pan);border-left:3px solid var(--gui2);padding:8px 12px;margin:10px 0;font-size:17px;overflow-x:auto}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.pre button{min-height:40px;padding:6px 10px;font-size:15px}
+footer{border-top:1px solid var(--line);padding:18px max(4vw,16px) 28px;color:var(--mut);font-size:15px}
+.reac{max-width:420px;width:100%;height:auto;display:block;margin:0 auto}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 10;animation:fl 1.2s linear infinite}}
+@keyframes fl{to{stroke-dashoffset:-16}}
+@media(max-width:600px){table{font-size:14px}.bars .b{grid-template-columns:7em minmax(0,1fr) 4.8em;font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Biorreactor BR-01: diseño térmico interactivo</h1>
+<p>Transferencia de calor aplicada a bioprocesos · Autor: José Antonio Castillo Torres · © 2026 Instituto Politécnico Nacional</p>
+<nav id="nav">
+<a href="#balance">1 · Balance y chaqueta</a><a href="#conduccion">2 · Conducción</a><a href="#conveccion">3 · Convección</a><a href="#radiacion">4 · Radiación</a><a href="#intercambiadores">5 · Intercambiadores</a><a href="#cambio-fase">6 · Cambio de fase</a>
+</nav>
+</header>
+<main>
+
+<section class="tab" id="t-balance">
+<div class="lay">
+<div class="ctl"><h3>Bases de diseño</h3><div id="c1"></div><button id="reset">Restablecer el caso BR-01</button>
+<p class="note">Estos datos alimentan también el aislamiento (tema 2), la convección (tema 3) y la esterilización (tema 6).</p></div>
+<div>
+<p class="verd" id="v1"></p>
+<div class="figs" id="f1"></div>
+<div class="two">
+<div><svg class="reac" id="reac" viewBox="0 0 400 430" role="img" aria-label="Esquema del biorreactor con chaqueta"></svg></div>
+<div>
+<h4>Balance de energía del caldo [kW]</h4><div class="bars" id="bal"></div>
+<div class="eq"><i>Q̇</i><sub>neto</sub> = <i>Q̇</i><sub>met</sub> + <i>Q̇</i><sub>ag</sub> − <i>Q̇</i><sub>evap</sub> − <i>Q̇</i><sub>sens</sub>, &nbsp; <i>Q̇</i><sub>dis</sub> = 1.2 <i>Q̇</i><sub>neto</sub></div>
+<h4>Resistencias de la chaqueta [% de 1/<i>U</i>]</h4><div class="bars" id="res"></div>
+<div class="eq">1/<i>U</i> = 1/<i>h</i><sub>caldo</sub> + <i>R</i><sub>f</sub> + <i>e</i>/<i>k</i> + <i>R</i><sub>f</sub> + 1/<i>h</i><sub>agua</sub>, &nbsp; <i>A</i><sub>req</sub> = <i>Q̇</i><sub>dis</sub>/(<i>U</i> Δ<i>T</i><sub>ml</sub>)</div>
+</div></div>
+<div class="scroll"><table id="tb1"></table></div>
+</div></div>
+</section>
+
+<section class="tab" id="t-conduccion">
+<h2>Conducción estacionaria y transitoria</h2>
+<div class="lay">
+<div class="ctl"><h3>Aislamiento de la chaqueta</h3><div id="c2a"></div>
+<label for="eps">Acabado exterior</label><select id="eps"><option value="0.1">aluminio, ε = 0.1</option><option value="0.3">acero inoxidable, ε = 0.3</option><option value="0.9">pintura, ε = 0.9</option></select>
+<h3>Transitorio (series de Fourier)</h3><div class="pre" id="pre2"></div>
+<label for="geo">Geometría</label><select id="geo"><option value="placa">placa (semiespesor L)</option><option value="cilindro">cilindro (radio)</option><option value="esfera">esfera (radio)</option></select>
+<div id="c2b"></div></div>
+<div>
+<p class="verd" id="v2a"></p><div class="figs" id="f2a"></div>
+<div class="cw sm" id="g2a"></div>
+<div class="eq"><i>q</i> = 2π<i>k L</i>(<i>T</i><sub>vap</sub> − <i>T</i><sub>s</sub>)/ln(<i>r</i><sub>2</sub>/<i>r</i><sub>1</sub>) = 2π<i>r</i><sub>2</sub><i>L</i>[<i>h</i>(<i>T</i><sub>s</sub> − <i>T</i><sub>∞</sub>) + <i>εσ</i>(<i>T</i><sub>s</sub><sup>4</sup> − <i>T</i><sub>∞</sub><sup>4</sup>)]</div>
+<p class="verd" id="v2b"></p><div class="figs" id="f2b"></div>
+<div class="cw" id="g2b"></div>
+<div class="eq"><i>θ</i>* = Σ <i>C</i><sub>n</sub> exp(−<i>ζ</i><sub>n</sub><sup>2</sup> <i>Fo</i>) <i>f</i>(<i>ζ</i><sub>n</sub><i>x</i>*), &nbsp; <i>Bi</i> = <i>hL</i><sub>c</sub>/<i>k</i>, &nbsp; <i>Fo</i> = <i>αt</i>/<i>L</i><sub>c</sub><sup>2</sup>, &nbsp; <i>F</i><sub>0</sub> = ∫10<sup>(<i>T</i> − 121.1)/10</sup> d<i>t</i></div>
+</div></div>
+</section>
+
+<section class="tab" id="t-conveccion">
+<h2>Convección forzada y natural</h2>
+<div class="lay">
+<div class="ctl"><h3>Lado del caldo</h3><div id="c3a"></div><h3>Exterior del reactor</h3><div id="c3b"></div></div>
+<div>
+<p class="verd" id="v3"></p><div class="figs" id="f3"></div>
+<div class="two"><div><h4><i>h</i> del caldo contra velocidad del agitador</h4><div class="cw sm" id="g3a"></div></div>
+<div><h4>Pérdidas de la superficie al ambiente</h4><div class="cw sm" id="g3b"></div></div></div>
+<div class="eq">Chaqueta: <i>Nu</i> = 0.76 <i>Re</i><sup>2/3</sup><i>Pr</i><sup>1/3</sup>(<i>μ</i>/<i>μ</i><sub>w</sub>)<sup>0.14</sup>; &nbsp; serpentín (Oldshue-Gretton): <i>Nu</i> = 0.17 <i>Re</i><sup>0.67</sup><i>Pr</i><sup>0.37</sup>(<i>D</i><sub>i</sub>/<i>D</i><sub>T</sub>)<sup>0.1</sup>(<i>d</i><sub>o</sub>/<i>D</i><sub>T</sub>)<sup>0.5</sup>; &nbsp; pared vertical (Churchill-Chu): <i>Nu</i> = {0.825 + 0.387<i>Ra</i><sup>1/6</sup>/[1 + (0.492/<i>Pr</i>)<sup>9/16</sup>]<sup>8/27</sup>}<sup>2</sup>; &nbsp; placa plana: <i>Nu</i> = 0.664 <i>Re</i><sup>1/2</sup><i>Pr</i><sup>1/3</sup> (laminar) o (0.037 <i>Re</i><sup>0.8</sup> − 871)<i>Pr</i><sup>1/3</sup> (mixto)</div>
+</div></div>
+</section>
+
+<section class="tab" id="t-radiacion">
+<h2>Radiación térmica</h2>
+<div class="lay">
+<div class="ctl"><h3>Cuerpo negro y superficie real</h3><div class="pre" id="pre4"></div><div id="c4"></div></div>
+<div>
+<p class="verd" id="v4"></p><div class="figs" id="f4"></div>
+<div class="cw" id="g4"></div>
+<div class="eq"><i>E</i><sub>λ,b</sub> = <i>C</i><sub>1</sub>/{<i>λ</i><sup>5</sup>[exp(<i>C</i><sub>2</sub>/<i>λT</i>) − 1]}, &nbsp; <i>λ</i><sub>máx</sub><i>T</i> = 2897.8 [µm K], &nbsp; <i>E</i><sub>b</sub> = <i>σT</i><sup>4</sup>, &nbsp; <i>F</i><sub>λ1→λ2</sub> = <i>F</i><sub>0→λ2</sub> − <i>F</i><sub>0→λ1</sub>, &nbsp; <i>α</i> + <i>ρ</i> + <i>τ</i> = 1, &nbsp; <i>ε</i><sub>λ</sub> = <i>α</i><sub>λ</sub> (Kirchhoff)</div>
+</div></div>
+</section>
+
+<section class="tab" id="t-intercambiadores">
+<h2>Intercambiadores sin cambio de fase</h2>
+<div class="lay">
+<div class="ctl"><h3>Enfriador de cosecha</h3>
+<label for="arr">Arreglo</label><select id="arr"><option value="cc">contracorriente (doble tubo, placas)</option><option value="par">flujo paralelo</option><option value="st">tubo y coraza 1-2</option></select>
+<div id="c5"></div></div>
+<div>
+<p class="verd" id="v5"></p><div class="figs" id="f5"></div>
+<div class="two"><div><h4>Perfiles de temperatura</h4><div class="cw sm" id="g5a"></div></div><div><h4>Efectividad contra <i>NTU</i></h4><div class="cw sm" id="g5b"></div></div></div>
+<div class="eq"><i>C</i><sub>r</sub> = <i>C</i><sub>mín</sub>/<i>C</i><sub>máx</sub>, &nbsp; <i>NTU</i> = <i>UA</i>/<i>C</i><sub>mín</sub>, &nbsp; <i>Q̇</i> = <i>ε C</i><sub>mín</sub>(<i>T</i><sub>h,e</sub> − <i>T</i><sub>c,e</sub>) = <i>U A F</i> Δ<i>T</i><sub>ml</sub>; &nbsp; contracorriente: <i>ε</i> = [1 − e<sup>−<i>NTU</i>(1−<i>C</i><sub>r</sub>)</sup>]/[1 − <i>C</i><sub>r</sub>e<sup>−<i>NTU</i>(1−<i>C</i><sub>r</sub>)</sup>]</div>
+</div></div>
+</section>
+
+<section class="tab" id="t-cambio-fase">
+<h2>Intercambio con cambio de fase</h2>
+<div class="lay">
+<div class="ctl"><h3>Esterilización con vapor (SIP)</h3><div id="c6a"></div><h3>Ebullición y condensación</h3><div id="c6b"></div></div>
+<div>
+<p class="verd" id="v6"></p><div class="figs" id="f6"></div>
+<div class="cw" id="g6a"></div>
+<div class="eq">Condensación en película (Nusselt): <i>h</i> = 0.943[<i>gρ</i><sub>l</sub>(<i>ρ</i><sub>l</sub> − <i>ρ</i><sub>v</sub>)<i>k</i><sub>l</sub><sup>3</sup><i>h′</i><sub>fg</sub>/(<i>μ</i><sub>l</sub>Δ<i>T L</i>)]<sup>1/4</sup>, &nbsp; <i>C</i> d<i>T</i>/d<i>t</i> = <i>UA</i>(<i>T</i><sub>vap</sub> − <i>T</i>) − <i>UA</i><sub>pérd</sub>(<i>T</i> − <i>T</i><sub>amb</sub>)</div>
+<p class="verd" id="v6b"></p><div class="figs" id="f6b"></div>
+<div class="cw sm" id="g6b"></div>
+<div class="eq">Rohsenow: <i>q″</i> = <i>μ</i><sub>l</sub><i>h</i><sub>fg</sub>[<i>g</i>(<i>ρ</i><sub>l</sub> − <i>ρ</i><sub>v</sub>)/<i>σ</i>]<sup>1/2</sup>[<i>c</i><sub>p,l</sub>Δ<i>T</i><sub>e</sub>/(<i>C</i><sub>sf</sub><i>h</i><sub>fg</sub><i>Pr</i><sub>l</sub>)]<sup>3</sup>, &nbsp; Zuber: <i>q″</i><sub>máx</sub> = 0.149 <i>h</i><sub>fg</sub><i>ρ</i><sub>v</sub>[<i>σg</i>(<i>ρ</i><sub>l</sub> − <i>ρ</i><sub>v</sub>)/<i>ρ</i><sub>v</sub><sup>2</sup>]<sup>1/4</sup></div>
+</div></div>
+</section>
+</main>
+<footer><b>Autor: José Antonio Castillo Torres, Instituto Politécnico Nacional, UPIIP. © 2026 Instituto Politécnico Nacional. Todos los derechos reservados.</b><br> Los cálculos reproducen el cuaderno «Diseño térmico paso a paso de un biorreactor sencillo» (Ciudad de México, <i>P</i><sub>atm</sub> = 78 [kPa]); propiedades de Incropera e IAPWS-IF97. Herramienta didáctica: verifique cualquier diseño real con datos del fabricante.</footer>
+<script>
+// ===== Física del biorreactor (portada del cuaderno de J. A. Castillo Torres) =====
+const SIGMA=5.670374e-8,G=9.81,P_ATM=78e3,K=T=>T+273.15;
+const interp=(x,xs,ys)=>{if(x<=xs[0])return ys[0];const n=xs.length;if(x>=xs[n-1])return ys[n-1];let i=1;while(xs[i]<x)i++;const t=(x-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+t*(ys[i]-ys[i-1]);};
+const _Tw=[0,6.85,16.85,26.85,36.85,46.85,66.85,86.85,106.85,126.85],_rho=[1000,1000,999,997,993,989,979,967,953,937],_cp=[4217,4198,4184,4179,4178,4180,4188,4203,4226,4256],_lmu=[1750,1422,1080,855,695,577,420,324,260,217].map(v=>Math.log(v*1e-6)),_k=[.569,.582,.598,.613,.628,.640,.660,.674,.683,.688];
+function agua(T){const rho=interp(T,_Tw,_rho),cp=interp(T,_Tw,_cp),k=interp(T,_Tw,_k),mu=Math.exp(interp(T,_Tw,_lmu));return{rho,cp,mu,k,Pr:cp*mu/k,nu:mu/rho,alpha:k/(rho*cp)};}
+const _Ta=[100,150,200,250,300,350,400,450].map(v=>v-273.15),_mua=[71.1,103.4,132.5,159.6,184.6,208.2,230.1,250.7].map(v=>v*1e-7),_ka=[9.34,13.8,18.1,22.3,26.3,30,33.8,37.3].map(v=>v*1e-3),_cpa=[1032,1012,1007,1006,1007,1009,1014,1021];
+function aire(T,P=P_ATM){const TK=T+273.15,rho=P/(287.05*TK),mu=interp(T,_Ta,_mua),k=interp(T,_Ta,_ka),cp=interp(T,_Ta,_cpa);return{rho,cp,mu,k,Pr:cp*mu/k,nu:mu/rho,alpha:k/(rho*cp),beta:1/TK};}
+const _n=[0.11670521452767e4,-0.72421316703206e6,-0.17073846940092e2,0.12020824702470e5,-0.32325550322333e7,0.14915108613530e2,-0.48232657361591e4,0.40511340542057e6,-0.23855557567849,0.65017534844798e3];
+function psat(T){const TK=T+273.15,th=TK+_n[8]/(TK-_n[9]),A=th*th+_n[0]*th+_n[1],B=_n[2]*th*th+_n[3]*th+_n[4],C=_n[5]*th*th+_n[6]*th+_n[7];return (2*C/(-B+Math.sqrt(B*B-4*A*C)))**4*1e6;}
+function Tsat(P){const b=(P/1e6)**0.25,E=b*b+_n[2]*b+_n[5],F=_n[0]*b*b+_n[3]*b+_n[6],Gq=_n[1]*b*b+_n[4]*b+_n[7],D=2*Gq/(-F-Math.sqrt(F*F-4*E*Gq));return (_n[9]+D-Math.sqrt((_n[9]+D)**2-4*(_n[8]+_n[9]*D)))/2-273.15;}
+const hfg=T=>2257e3*((647.1-K(T))/(647.1-373.15))**0.38;
+const rho_vap=T=>psat(T)/(461.5*K(T));
+const sigma_agua=T=>{const tau=1-K(T)/647.096;return 0.2358*tau**1.256*(1-0.625*tau);};
+function brentq(f,a,b,tol=1e-10){let fa=f(a),fb=f(b);if(fa*fb>0)return NaN;for(let i=0;i<200;i++){const m=(a+b)/2,fm=f(m);if(fa*fm<=0){b=m;fb=fm;}else{a=m;fa=fm;}if(b-a<tol*(1+Math.abs(m)))break;}return (a+b)/2;}
+const mldt=(d1,d2)=>(d1<=0||d2<=0)?NaN:(Math.abs(d1-d2)<1e-9?d1:(d1-d2)/Math.log(d1/d2));
+const k_lana=T=>0.033+1.7e-4*T;
+// --- correlaciones ---
+function f_darcy(Re,e=0){return Re<2300?64/Re:(-1.8*Math.log10((e/3.7)**1.11+6.9/Re))**-2;}
+function Nu_interno(Re,Pr,DL=0){if(Re<2300){const Gz=DL*Re*Pr;return 3.66+0.0668*Gz/(1+0.04*Gz**(2/3));}const f=(0.790*Math.log(Re)-1.64)**-2;return (f/8)*(Re-1000)*Pr/(1+12.7*Math.sqrt(f/8)*(Pr**(2/3)-1));}
+function h_interno(m,Af,Dh,T,Desp,L){const p=agua(T),v=m/(p.rho*Af),Re=p.rho*v*Dh/p.mu;let h=Nu_interno(Re,p.Pr,L?Dh/L:0)*p.k/Dh;if(Desp)h*=1+3.5*Dh/Desp;return{h,Re,v};}
+const Re_imp=(T,N,Di)=>{const p=agua(T);return p.rho*N*Di*Di/p.mu;};
+function h_pared_agitada(T,Tw,N,Di,DT){const p=agua(T);return 0.76*Re_imp(T,N,Di)**(2/3)*p.Pr**(1/3)*(p.mu/agua(Tw).mu)**0.14*p.k/DT;}
+function h_serpentin(T,d,N,Di,DT){const p=agua(T);return 0.17*Re_imp(T,N,Di)**0.67*p.Pr**0.37*(Di/DT)**0.1*(d/DT)**0.5*p.k/d;}
+function h_nat_vertical(Ts,Ti,L){const a=aire((Ts+Ti)/2),Ra=G*a.beta*Math.abs(Ts-Ti)*L**3/(a.nu*a.alpha);const Nu=(0.825+0.387*Ra**(1/6)/(1+(0.492/a.Pr)**(9/16))**(8/27))**2;return{h:Nu*a.k/L,Ra};}
+function h_nusselt(dT,Ts,L,geom="vertical"){const p=agua(Ts-dT/2),rv=rho_vap(Ts),hp=hfg(Ts)+0.68*p.cp*dT,C=geom=="vertical"?0.943:0.729;const h=C*(G*p.rho*(p.rho-rv)*p.k**3*hp/(p.mu*dT*L))**0.25;return{h,Re:4*h*L*dT/(p.mu*hp)};}
+function rohsenow(dTe,Ts,Csf=0.013,n=1){const p=agua(Ts),rv=rho_vap(Ts),hf=hfg(Ts);return p.mu*hf*Math.sqrt(G*(p.rho-rv)/sigma_agua(Ts))*(p.cp*dTe/(Csf*hf*p.Pr**n))**3;}
+function q_critico(Ts){const p=agua(Ts),rv=rho_vap(Ts);return 0.149*hfg(Ts)*rv*(sigma_agua(Ts)*G*(p.rho-rv)/rv**2)**0.25;}
+// --- reactor completo ---
+function reactor(I){
+  const r={},e=8e-3,kss=16.3,Di=I.D_T/3,N=I.rpm/60;
+  r.H_liq=I.V/(Math.PI*I.D_T**2/4);r.H_tot=1.35*r.H_liq;r.A_fondo=1.08*Math.PI*I.D_T**2/4;
+  r.A_chaq=Math.PI*I.D_T*r.H_liq+r.A_fondo;r.H_chaq=r.H_liq+0.10;r.T_vap=Tsat(I.P_sip*1e5);
+  r.Q_met=460e3*(I.OUR*1e-3/3600)*(I.V*1e3);
+  r.P_imp=5*agua(I.T_op).rho*N**3*Di**5;r.Q_ag=2*r.P_imp*0.5;
+  const rhoN=101325/(287.05*273.15),ma=I.vvm*I.V/60*rhoN,pv=I.HR/100*psat(I.T_amb),Win=0.622*pv/(P_ATM-pv),PR=P_ATM+0.5e5,Wout=0.622*psat(I.T_op)/(PR-psat(I.T_op));
+  r.m_evap=ma*(Wout-Win);r.Q_evap=r.m_evap*hfg(I.T_op);r.Q_sens=ma*1006*(I.T_op-I.T_amb);
+  r.Q_neto=r.Q_met+r.Q_ag-r.Q_evap-r.Q_sens;r.Q_dis=1.2*r.Q_neto;
+  const w=agua(I.T_op);r.dTdt=r.Q_neto/(I.V*w.rho*w.cp)*3600;r.t37=(37-I.T_op)/r.dTdt*60;
+  r.dTml=mldt(I.T_op-I.Tw_in,I.T_op-I.Tw_out);r.m_w=r.Q_dis/(agua((I.Tw_in+I.Tw_out)/2).cp*(I.Tw_out-I.Tw_in));
+  const wg=0.05,pe=0.15,Ac=wg*pe,Dh=4*Ac/(2*(wg+pe)),Desp=I.D_T+2*e+wg,Lc=r.H_chaq/pe*Math.PI*Desp;
+  const hw=h_interno(r.m_w,Ac,Dh,(I.Tw_in+I.Tw_out)/2,Desp,Lc);r.h_w=hw.h;r.Re_w=hw.Re;r.v_w=hw.v;
+  r.Re_imp=Re_imp(I.T_op,N,Di);r.h_caldo=h_pared_agitada(I.T_op,I.T_op-4,N,Di,I.D_T);
+  r.R={caldo:1/r.h_caldo,ens_caldo:2e-4,acero:e/kss,ens_agua:2e-4,agua:1/r.h_w};
+  r.U=1/Object.values(r.R).reduce((a,b)=>a+b,0);r.A_req=r.Q_dis/(r.U*r.dTml);r.Q_cap=r.U*r.A_chaq*r.dTml;
+  // aislamiento
+  const r1=I.D_T/2+e+0.05,eps=I.eps;
+  r.aisl=t=>{const ri=r1+6e-3,ro=ri+t;const bal=Ts=>{const kk=k_lana((r.T_vap+Ts)/2),qc=2*Math.PI*kk*(r.T_vap-Ts)/Math.log(ro/ri),h=h_nat_vertical(Ts,I.T_amb,r.H_chaq).h;return qc-2*Math.PI*ro*(h*(Ts-I.T_amb)+eps*SIGMA*(K(Ts)**4-K(I.T_amb)**4));};
+    const Ts=brentq(bal,I.T_amb+1e-3,r.T_vap),h=h_nat_vertical(Ts,I.T_amb,r.H_chaq).h;return{Ts,h,q:2*Math.PI*ro*r.H_chaq*(h*(Ts-I.T_amb)+eps*SIGMA*(K(Ts)**4-K(I.T_amb)**4))};};
+  r.t45=brentq(t=>r.aisl(t).Ts-45,0.002,0.3);
+  r.t_com=[25,38,50,63,75,100].map(v=>v/1000).find(v=>v>=r.t45-1e-9)||0.1;
+  // SIP
+  const r1t=I.D_T/2+e,semi=t=>{const r2=r1t+t;return (121-I.T_amb)/(2*(1/r1t-1/r2)/(4*Math.PI*k_lana((121+40)/2))+2/(4*Math.PI*r2*r2*4));};
+  r.UA_perd=(r.aisl(r.t_com).q+semi(r.t_com))/(r.T_vap-I.T_amb);
+  const m_acero=8000*e*(Math.PI*I.D_T*r.H_tot+2*r.A_fondo),m_ext=8000*6e-3*Math.PI*2*r1*r.H_chaq;
+  const Usip=T=>{const hm=h_pared_agitada(T,T+5,N,Di,I.D_T),Rr=e/kss+1/hm;const d=brentq(d=>h_nusselt(d,r.T_vap,r.H_chaq).h*d-(r.T_vap-d-T)/Rr,1e-3,r.T_vap-T);const hc=h_nusselt(d,r.T_vap,r.H_chaq).h;return{U:1/(1/hc+Rr),hc};};
+  r.sip=(mmax)=>{const C=I.V*agua(60).rho*agua(70).cp+m_acero*500,hv=hfg(r.T_vap);let T=I.T_amb,mv=0,F0=0,t=0;const dt=10,pts=[[0,T]];
+    if(r.T_vap<=121.5)return{t:NaN,pts,mv:NaN,F0:NaN};
+    while(T<121&&t<6*3600){let Q=Usip(T).U*r.A_chaq*(r.T_vap-T);if(mmax)Q=Math.min(Q,mmax/3600*hv);
+      const dT=(Q-r.UA_perd*(T-I.T_amb))/C;F0+=10**((T-121.1)/10)/60*dt;mv+=Q/hv*dt;T+=dT*dt;t+=dt;if(t%60==0)pts.push([t/60,T]);}
+    pts.push([t/60,T]);const tot=mv+m_ext*500*(r.T_vap-I.T_amb)/hv+r.UA_perd*(121-I.T_amb)*1200/hv;return{t:t/60,pts,mv:tot,F0:F0+20*10**(-0.01)};};
+  r.U0=Usip(I.T_amb);r.pico=r.U0.U*r.A_chaq*(r.T_vap-I.T_amb)/hfg(r.T_vap)*3600;
+  r.N=N;r.Di=Di;
+  return r;
+}
+// --- Bessel (Abramowitz y Stegun 9.4) ---
+function J0(x){const a=Math.abs(x);if(a<=3){const y=(x/3)**2;return 1+y*(-2.2499997+y*(1.2656208+y*(-0.3163866+y*(0.0444479+y*(-0.0039444+y*0.00021)))));}const y=3/a,f=0.79788456+y*(-0.00000077+y*(-0.0055274+y*(-0.00009512+y*(0.00137237+y*(-0.00072805+y*0.00014476))))),th=a-0.78539816+y*(-0.04166397+y*(-0.00003954+y*(0.00262573+y*(-0.00054125+y*(-0.00029333+y*0.00013558)))));return f*Math.cos(th)/Math.sqrt(a);}
+function J1(x){const a=Math.abs(x);let v;if(a<=3){const y=(x/3)**2;v=x*(0.5+y*(-0.56249985+y*(0.21093573+y*(-0.03954289+y*(0.00443319+y*(-0.00031761+y*0.00001109))))));return v;}const y=3/a,f=0.79788456+y*(0.00000156+y*(0.01659667+y*(0.00017105+y*(-0.00249511+y*(0.00113653-y*0.00020033))))),th=a-2.35619449+y*(0.12499612+y*(0.0000565+y*(-0.00637879+y*(0.00074348+y*(0.00079824-y*0.00029166)))));v=f*Math.cos(th)/Math.sqrt(a);return x<0?-v:v;}
+function eigen(Bi,geom,n=40){const f={placa:z=>z*Math.sin(z)-Bi*Math.cos(z),cilindro:z=>z*J1(z)-Bi*J0(z),esfera:z=>(1-Bi)*Math.sin(z)-z*Math.cos(z)}[geom];const out=[],M=8000,zmax=(n+2)*Math.PI;let z0=1e-6,f0=f(z0);for(let i=1;i<=M&&out.length<n;i++){const z1=1e-6+zmax*i/M,f1=f(z1);if(f0*f1<0)out.push(brentq(f,z0,z1));z0=z1;f0=f1;}return out;}
+function makeTheta(Bi,geom){const zs=eigen(Bi,geom),Cs=zs.map(z=>geom=="placa"?4*Math.sin(z)/(2*z+Math.sin(2*z)):geom=="cilindro"?2/z*J1(z)/(J0(z)**2+J1(z)**2):4*(Math.sin(z)-z*Math.cos(z))/(2*z-Math.sin(2*z)));const fx=(z,x)=>geom=="placa"?Math.cos(z*x):geom=="cilindro"?J0(z*x):(x>0?Math.sin(z*x)/(z*x):1);return (Fo,x=0)=>zs.reduce((s,z,i)=>s+Cs[i]*Math.exp(-z*z*Fo)*fx(z,x),0);}
+// --- radiación ---
+const C1=3.7418e8,C2=1.4388e4;
+const planck=(l,T)=>C1/(l**5*Math.expm1(Math.min(C2/(l*T),700)));
+function F0lam(lT){if(lT<=100)return 0;const n=400,a=Math.log(100),b=Math.log(lT),hh=(b-a)/n;let s=0;for(let i=0;i<=n;i++){const x=Math.exp(a+i*hh),f=C1/(x**5*Math.expm1(Math.min(C2/x,700)))*x;s+=f*(i==0||i==n?1:i%2?4:2);}return Math.min(1,s*hh/3/SIGMA);}
+// --- intercambiadores ---
+function eNTU(NTU,Cr,arr){if(arr=="par")return (1-Math.exp(-NTU*(1+Cr)))/(1+Cr);if(arr=="cc")return Math.abs(1-Cr)<1e-6?NTU/(1+NTU):(1-Math.exp(-NTU*(1-Cr)))/(1-Cr*Math.exp(-NTU*(1-Cr)));const s=Math.sqrt(1+Cr*Cr),E=Math.exp(-NTU*s);return 2/(1+Cr+s*(1+E)/(1-E));}
+if(typeof module!=="undefined")module.exports={agua,aire,psat,Tsat,hfg,reactor,makeTheta,brentq,F0lam,planck,eNTU,rohsenow,q_critico,h_nusselt,J0,J1,SIGMA,K};
+(()=>{
+// ===== Interfaz =====
+const $=id=>document.getElementById(id);
+const fmt=(x,d=1)=>Number.isFinite(x)?x.toFixed(d):"—";
+const NS="http://www.w3.org/2000/svg";
+const DEF={V:2,D_T:1.2,T_op:30,OUR:60,rpm:180,vvm:1,T_amb:25,HR:40,Tw_in:20,Tw_out:25,P_sip:2.5,eps:0.1,
+  e_ais:50,geo:"placa",Lc:20,kt:0.3,rhot:600,cpt:2500,ht:500,Ti:25,Tinf:121,Tobj:120,tmax:120,
+  d_coil:60.3,Ts_ext:45,u_air:2,L_pl:2.4,
+  Trad:5800,l1:0.4,l2:0.7,epsr:0.3,Tsur:298,
+  arr:"cc",m_h:0.556,Th_in:30,m_c:1.6,Tc_in:2,Ux:1845,Ax:4.07,
+  m_lim:600,P_ev:78,Csf:0.013,dTc:5};
+const KEY="br01-app-v1";
+let ST={...DEF};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in s)if(k in DEF&&typeof s[k]==typeof DEF[k])ST[k]=s[k];}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){}};
+
+// ---------- controles ----------
+const CTL={};
+function ctl(box,defs){$(box).innerHTML=defs.map(([k,lab,mn,mx,st])=>`<div class="row"><label for="r-${k}">${lab}</label><input type="range" id="r-${k}" min="${mn}" max="${mx}" step="${st}"><input type="number" id="n-${k}" min="${mn}" max="${mx}" step="${st}" aria-label="valor"></div>`).join("");
+  for(const [k]of defs){const r=$("r-"+k),n=$("n-"+k);CTL[k]=[r,n];r.value=n.value=ST[k];
+    r.addEventListener("input",()=>{n.value=r.value;set(k,+r.value);});
+    n.addEventListener("change",()=>{let v=+n.value;if(!Number.isFinite(v))v=ST[k];v=Math.min(+n.max,Math.max(+n.min,v));n.value=r.value=v;set(k,v);});}}
+function syncAll(){for(const k in CTL){CTL[k][0].value=CTL[k][1].value=ST[k];}for(const id of["eps","geo","arr"])$(id).value=String(ST[id]);}
+let pend=null;
+function set(k,v){ST[k]=v;save();if(!pend)pend=requestAnimationFrame(()=>{pend=null;render();});}
+
+// ---------- gráficas ----------
+const rich=s=>String(s).replace(/<i>(.*?)<\/i>/g,'<tspan font-style="italic">$1</tspan>').replace(/<sub>(.*?)<\/sub>/g,'<tspan dy="4" font-size="11">$1</tspan><tspan dy="-4"> </tspan>').replace(/<sup>(.*?)<\/sup>/g,'<tspan dy="-6" font-size="11">$1</tspan><tspan dy="6"> </tspan>');
+const SUP={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+function ticks(a,b,log,n){if(log){const o=[];for(let e=Math.ceil(Math.log10(a)-1e-9);e<=Math.floor(Math.log10(b)+1e-9);e++)o.push(10**e);const st=Math.ceil(o.length/n);return o.filter((_,i)=>i%st==0);}
+  const raw=(b-a)/n,m=10**Math.floor(Math.log10(raw)),s=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=raw);const o=[];for(let v=Math.ceil(a/s)*s;v<=b+s*1e-6;v+=s)o.push(+v.toFixed(10));return o;}
+const tlab=(v,log)=>{if(log){const e=Math.round(Math.log10(v));return e>=-1&&e<=3?String(v):"10"+String(e).split("").map(c=>SUP[c]).join("");}return Math.abs(v)>=1e4?v.toExponential(0):String(+v.toPrecision(6));};
+function chart(el,c){el._c=c;if(!el._s){el.innerHTML='<div class="fig"><svg role="img"></svg></div><div class="leg"></div>';el._s=el.querySelector("svg");el._ro=new ResizeObserver(()=>draw(el));el._ro.observe(el.querySelector(".fig"));}
+  el.querySelector(".leg").innerHTML=c.series.filter(s=>s.lab).map(s=>`<span style="--c:${s.col};${s.dash?"--d:0":""}">${s.lab}</span>`).join("")+(c.legx||"");draw(el);}
+function draw(el){const c=el._c,s=el._s,W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const L=64,R=16,T=12,B=46,pw=W-L-R,ph=H-T-B;
+  let xs=[],ys=[];for(const se of c.series)for(const p of se.pts)if(Number.isFinite(p[0])&&Number.isFinite(p[1])&&(!c.xlog||p[0]>0)&&(!c.ylog||p[1]>0)){xs.push(p[0]);ys.push(p[1]);}
+  let [x0,x1]=c.x||[Math.min(...xs),Math.max(...xs)],[y0,y1]=c.y||[Math.min(...ys),Math.max(...ys)];
+  if(!c.y&&!c.ylog){const pad=(y1-y0)*0.06||1;y0-=pad;y1+=pad;if(c.y0!==undefined)y0=c.y0;}
+  if(!(x1>x0))x1=x0+1;if(!(y1>y0))y1=y0+1;
+  const X=v=>L+(c.xlog?Math.log10(v/x0)/Math.log10(x1/x0):(v-x0)/(x1-x0))*pw,Y=v=>T+ph-(c.ylog?Math.log10(v/y0)/Math.log10(y1/y0):(v-y0)/(y1-y0))*ph;
+  const nx=W<520?4:7,ny=H<300?5:6;let h=`<defs><clipPath id="cl-${el.id}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+  for(const v of ticks(y0,y1,c.ylog,ny)){const y=Y(v);h+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${tlab(v,c.ylog)}</text>`;}
+  for(const v of ticks(x0,x1,c.xlog,nx)){const x=X(v);h+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${T+ph}" stroke="var(--line)" stroke-opacity=".6"/><text x="${x}" y="${T+ph+18}" text-anchor="middle">${tlab(v,c.xlog)}</text>`;}
+  h+=`<g clip-path="url(#cl-${el.id})">`;
+  for(const b of c.band||[])h+=`<rect x="${X(b[0])}" y="${T}" width="${Math.max(1,X(b[1])-X(b[0]))}" height="${ph}" fill="${b[2]}" opacity=".16"/>`;
+  for(const l of c.hl||[]){const y=Y(l.y);h+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="${l.col}" stroke-dasharray="6 5" stroke-width="1.5"/>`;}
+  for(const se of c.series){const p=se.pts.filter(q=>Number.isFinite(q[1])&&Number.isFinite(q[0])&&(!c.ylog||q[1]>0)&&(!c.xlog||q[0]>0));if(p.length<2)continue;
+    h+=`<polyline fill="none" stroke="${se.col}" stroke-width="${se.w||2}" ${se.dash?`stroke-dasharray="${se.dash}"`:""} points="${p.map(q=>X(q[0]).toFixed(1)+","+Y(Math.max(c.ylog?y0/10:-1e12,Math.min(q[1],c.ylog?y1*10:1e12))).toFixed(1)).join(" ")}"/>`;}
+  h+=`</g>`;
+  for(const l of c.hl||[])if(l.lab){const y=Y(l.y);if(y>T&&y<T+ph)h+=`<text class="lab" x="${L+pw-4}" y="${y-6}" text-anchor="end" fill="${l.col}">${rich(l.lab)}</text>`;}
+  for(const m of c.marks||[]){if(!(m.x>=Math.min(x0,x1)&&m.x<=x1))continue;const x=X(m.x),y=Y(m.y);if(!Number.isFinite(y))continue;h+=`<circle cx="${x}" cy="${y}" r="6" fill="${m.col}" stroke="var(--bg)" stroke-width="2"/>`;
+    if(m.lab){const right=x<L+pw*0.6;h+=`<text class="lab" x="${x+(right?10:-10)}" y="${Math.max(T+14,y-10)}" text-anchor="${right?"start":"end"}">${rich(m.lab)}</text>`;}}
+  h+=`<line x1="${L}" x2="${L+pw}" y1="${T+ph}" y2="${T+ph}" stroke="var(--mut)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${T+ph}" stroke="var(--mut)"/>`;
+  h+=`<text x="${L+pw/2}" y="${H-6}" text-anchor="middle">${rich(c.xl)}</text><text transform="translate(14 ${T+ph/2}) rotate(-90)" text-anchor="middle">${rich(c.yl)}</text>`;
+  s.innerHTML=h;s.setAttribute("aria-label",(c.yl+" contra "+c.xl).replace(/<[^>]+>/g,""));}
+const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+const logs=(a,b,n)=>lin(Math.log10(a),Math.log10(b),n).map(v=>10**v);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COL={g:"var(--gui2)",a:"var(--agua)",v:"var(--vap)",m:"var(--mut)",ok:"var(--ok)",bad:"var(--bad)"};
+const figs=(id,arr)=>{$(id).innerHTML=arr.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");};
+const verd=(id,ok,t)=>{const e=$(id);e.className="verd "+(ok===null?"":ok?"ok":"bad");e.innerHTML=t;};
+const bars=(id,rows,max)=>{$(id).innerHTML=rows.map(([l,v,c,txt])=>`<div class="b"><span>${l}</span><span class="t"><i style="left:0;width:${Math.min(100,Math.abs(v)/max*100)}%;background:${c}"></i></span><span class="n">${txt}</span></div>`).join("");};
+
+// ---------- tema 1 ----------
+function reactorSVG(r){const hl=Math.min(0.85,r.H_liq/r.H_tot),top=78,bot=360,yl=bot-(bot-top)*hl,Tw1=ST.Tw_in,Tw2=ST.Tw_out;
+  let s=`<rect x="186" y="26" width="28" height="22" rx="3" fill="var(--mut)"/><line x1="200" y1="48" x2="200" y2="${bot-30}" stroke="var(--mut)" stroke-width="5"/>`;
+  s+=`<path d="M108 ${top} Q108 ${top-38} 200 ${top-40} Q292 ${top-38} 292 ${top} L292 ${bot-20} Q292 ${bot+26} 200 ${bot+28} Q108 ${bot+26} 108 ${bot-20} Z" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+  s+=`<path d="M110 ${yl} L290 ${yl} L290 ${bot-20} Q290 ${bot+24} 200 ${bot+26} Q110 ${bot+24} 110 ${bot-20} Z" fill="var(--vap)" opacity=".16"/><line x1="110" y1="${yl}" x2="290" y2="${yl}" stroke="var(--vap)" stroke-width="2"/>`;
+  s+=`<path d="M94 ${yl-10} L94 ${bot-20} Q94 ${bot+42} 200 ${bot+44} Q306 ${bot+42} 306 ${bot-20} L306 ${yl-10}" fill="none" stroke="var(--agua)" stroke-width="11" opacity=".35"/>`;
+  s+=`<path class="flow" d="M94 ${bot-20} Q94 ${bot+42} 200 ${bot+44}" fill="none" stroke="var(--agua)" stroke-width="3"/><path class="flow" d="M306 ${bot-20} L306 ${yl-10}" fill="none" stroke="var(--agua)" stroke-width="3"/>`;
+  for(let y=yl;y<bot-30;y+=26)s+=`<line x1="88" y1="${y}" x2="100" y2="${y+12}" stroke="var(--agua)" stroke-width="2"/><line x1="300" y1="${y}" x2="312" y2="${y+12}" stroke="var(--agua)" stroke-width="2"/>`;
+  for(const y of[bot-40,(bot+yl)/2-10])s+=`<rect x="168" y="${y-8}" width="64" height="16" rx="2" fill="var(--mut)"/>`;
+  let sd=7;for(let i=0;i<14;i++){sd=sd*16807%2147483647;const x=130+sd%140,y=yl+14+((sd>>7)%Math.max(10,(bot-yl-30)));s+=`<circle cx="${x}" cy="${y}" r="${2+sd%3}" fill="none" stroke="var(--agua)" opacity=".55"/>`;}
+  s+=`<path d="M30 ${bot+44} L82 ${bot+44}" stroke="var(--agua)" stroke-width="3" marker-end="url(#ar)"/><path d="M318 ${yl-10} L370 ${yl-10}" stroke="var(--agua)" stroke-width="3" marker-end="url(#ar)"/>`;
+  s+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--agua)"/></marker></defs>`;
+  s+=`<text class="lab" x="20" y="${bot+68}">agua ${fmt(Tw1,0)} [°C]</text><text class="lab" x="392" y="${yl-20}" text-anchor="end">${fmt(Tw2,0)} [°C]</text>`;
+  s+=`<text class="lab" x="200" y="${yl+30}" text-anchor="middle" font-size="16">${rich("<i>T</i> = "+fmt(ST.T_op,0)+" [°C]")}</text><text class="lab" x="200" y="${(yl+bot)/2+28}" text-anchor="middle" font-size="16">${rich("<i>Q̇</i><sub>dis</sub> = "+fmt(r.Q_dis/1e3,1)+" [kW]")}</text>`;
+  s+=`<text class="lab" x="200" y="16" text-anchor="middle">${rich("<i>V</i> = "+fmt(ST.V,1)+" [m³], <i>D</i><sub>T</sub> = "+fmt(ST.D_T,2)+" [m]")}</text><text class="lab" x="200" y="420" text-anchor="middle">${rich("chaqueta: <i>A</i> = "+fmt(r.A_chaq,2)+" [m²]")}</text>`;
+  $("reac").innerHTML=s;}
+function t1(r){const okT=ST.Tw_out>ST.Tw_in&&ST.Tw_out<ST.T_op;
+  if(!okT)verd("v1",false,"Revise el agua: debe cumplirse <i>T</i><sub>w,e</sub> &lt; <i>T</i><sub>w,s</sub> &lt; <i>T</i>.");
+  else if(r.Q_neto<=0)verd("v1",true,"No hay calor que retirar: las pérdidas por aire y evaporación superan la generación.");
+  else{const m=100*(r.Q_cap/r.Q_dis-1);verd("v1",m>=0,m>=0?`La chaqueta cumple: ${fmt(r.A_chaq,2)} [m²] disponibles contra ${fmt(r.A_req,2)} [m²] requeridos (+${fmt(m,0)} %).`:`La chaqueta no basta: faltan ${fmt(r.A_req-r.A_chaq,2)} [m²]; agregue un serpentín o baje la temperatura del agua.`);}
+  figs("f1",[[fmt(r.Q_dis/1e3,2),"<i>Q̇</i><sub>dis</sub> [kW]"],[fmt(r.U,0),"<i>U</i> [W/(m² K)]"],[fmt(r.A_req,2),"<i>A</i><sub>req</sub> [m²]"],[fmt(r.m_w*3.6,2),"agua [m³/h]"],[fmt(r.dTml,2),"Δ<i>T</i><sub>ml</sub> [K]"],[fmt(r.t37,0),"a 37 [°C] sin agua [min]"]]);
+  reactorSVG(r);
+  const B=[["metabólico",r.Q_met,COL.v],["agitación",r.Q_ag,COL.v],["evaporación",-r.Q_evap,COL.a],["aire",-r.Q_sens,COL.a],["neto",r.Q_neto,COL.g]];
+  bars("bal",B.map(([l,v,c])=>[l,v,c,(v>=0?"+":"−")+fmt(Math.abs(v)/1e3,2)]),Math.max(...B.map(b=>Math.abs(b[1]))));
+  const Rt=1/r.U,RR=[["caldo",r.R.caldo],["ensuc. caldo",r.R.ens_caldo],["acero",r.R.acero],["ensuc. agua",r.R.ens_agua],["agua",r.R.agua]];
+  bars("res",RR.map(([l,v])=>[l,v,l=="agua"?COL.a:l=="caldo"?COL.v:COL.m,fmt(v/Rt*100,1)+" %"]),Rt);
+  const rows=[["Altura de líquido, <i>H</i>","[m]",r.H_liq,2],["Impulsor, <i>D</i><sub>i</sub> = <i>D</i><sub>T</sub>/3","[m]",r.Di,2],["Calor metabólico, <i>Q̇</i><sub>met</sub>","[kW]",r.Q_met/1e3,2],["Agitación gaseada, <i>Q̇</i><sub>ag</sub>","[kW]",r.Q_ag/1e3,2],["Agua evaporada","[kg/h]",r.m_evap*3600,2],["<i>Re</i> del impulsor","[-]",r.Re_imp,0],["<i>h</i> del caldo en la pared","[W/(m² K)]",r.h_caldo,0],["<i>Re</i> en el canal espiral","[-]",r.Re_w,0],["Velocidad del agua, <i>v</i>","[m/s]",r.v_w,3],["<i>h</i> del agua en la chaqueta","[W/(m² K)]",r.h_w,0],["Capacidad, <i>U A</i> Δ<i>T</i><sub>ml</sub>","[kW]",r.Q_cap/1e3,1],["Calentamiento sin enfriamiento","[K/h]",r.dTdt,2]];
+  $("tb1").innerHTML="<tr><th>Resultado intermedio</th><th>Unidad</th><th style='text-align:right'>Valor</th></tr>"+rows.map(([a,u,v,d])=>`<tr><td>${a}</td><td>${u}</td><td class="n">${fmt(v,d)}</td></tr>`).join("");}
+
+// ---------- tema 2 ----------
+function t2(r){const e=ST.e_ais/1000,a=r.aisl(e);
+  verd("v2a",a.Ts<=45,a.Ts<=45?`Superficie segura al tacto: <i>T</i><sub>s</sub> = ${fmt(a.Ts,1)} [°C] con ${fmt(ST.e_ais,0)} [mm] de lana mineral.`:`Peligro de quemadura: <i>T</i><sub>s</sub> = ${fmt(a.Ts,1)} [°C] &gt; 45 [°C]; aumente el espesor.`);
+  figs("f2a",[[fmt(r.T_vap,1),"<i>T</i><sub>vap</sub> en SIP [°C]"],[fmt(a.Ts,1),"<i>T</i><sub>s</sub> [°C]"],[fmt(a.q,0),"pérdida <i>q</i> [W]"],[fmt(r.t45*1000,1),"<i>e</i> mín. para 45 [°C] [mm]"],[fmt(r.t_com*1000,0),"<i>e</i> comercial [mm]"]]);
+  const es=lin(5,120,48),ser=[[0.1,"aluminio, <i>ε</i> = 0.1"],[0.3,"inoxidable, <i>ε</i> = 0.3"],[0.9,"pintura, <i>ε</i> = 0.9"]].map(([ep,l])=>{const rr=ep==ST.eps?r:reactor({...ST,eps:ep});return{pts:es.map(x=>[x,rr.aisl(x/1000).Ts]),col:ep==ST.eps?COL.g:COL.m,w:ep==ST.eps?3:1.5,dash:ep==ST.eps?null:"5 4",lab:l};});
+  chart($("g2a"),{series:ser,xl:"espesor de lana, <i>e</i> [mm]",yl:"<i>T</i><sub>s</sub> [°C]",hl:[{y:45,col:COL.bad,lab:"45 [°C]"}],marks:[{x:ST.e_ais,y:a.Ts,col:COL.v,lab:fmt(a.Ts,1)+" [°C]"}]});
+  // transitorio
+  const Lc=ST.Lc/1000,al=ST.kt/(ST.rhot*ST.cpt),Bi=ST.ht*Lc/ST.kt,th=makeTheta(Bi,ST.geo),Tt=(t,x)=>ST.Tinf+(ST.Ti-ST.Tinf)*th(al*t/Lc**2,x);
+  const tm=ST.tmax*60,ts=lin(tm/300,tm,240),cen=ts.map(t=>[t/60,Tt(t,0)]),sur=ts.map(t=>[t/60,Tt(t,1)]);
+  const reach=(ST.Tobj-ST.Ti)/(ST.Tinf-ST.Ti);let tob=NaN;if(reach>0&&reach<1&&(Tt(tm,0)-ST.Tobj)*(ST.Tinf-ST.Ti)>=0)tob=brentq(t=>(Tt(t,0)-ST.Tobj)*Math.sign(ST.Tinf-ST.Ti),tm/2000,tm);
+  let F0=0;if(ST.Tinf>100){for(let i=1;i<ts.length;i++)F0+=10**((cen[i][1]-121.1)/10)*(ts[i]-ts[i-1])/60;}
+  const tu=t=>t<120?fmt(t,1)+" [s]":fmt(t/60,1)+" [min]";
+  verd("v2b",Number.isFinite(tob),Number.isFinite(tob)?`El centro llega a ${fmt(ST.Tobj,1)} [°C] en ${tu(tob)}.`:`El centro no llega a ${fmt(ST.Tobj,1)} [°C] en ${fmt(ST.tmax,2)} [min]; alargue el tiempo.`);
+  figs("f2b",[[fmt(Bi,Bi<10?2:1),"<i>Bi</i> [-]"+(Bi<0.1?" (concentrado)":"")],[al.toExponential(2),"<i>α</i> [m²/s]"],[tu(Lc**2/al),"<i>L</i><sub>c</sub>²/<i>α</i>"],[Number.isFinite(tob)?tu(tob):"—","<i>t</i> al objetivo"],[ST.Tinf>100?fmt(F0,1):"—","<i>F</i><sub>0</sub> en el centro [min]"]]);
+  chart($("g2b"),{series:[{pts:sur,col:COL.v,lab:"superficie, <i>x</i>* = 1",dash:"6 4"},{pts:cen,col:COL.g,w:3,lab:"centro, <i>x</i>* = 0"}],xl:"tiempo, <i>t</i> [min]",yl:"<i>T</i> [°C]",x:[0,ST.tmax],hl:[{y:ST.Tobj,col:COL.bad,lab:"objetivo"}],marks:Number.isFinite(tob)?[{x:tob/60,y:ST.Tobj,col:COL.g,lab:tu(tob)}]:[]});}
+
+// ---------- tema 3 ----------
+function t3(r){const Di=r.Di,d=ST.d_coil/1000,ns=lin(30,360,60);
+  const hj=ns.map(n=>[n,h_pared_agitada(ST.T_op,ST.T_op-4,n/60,Di,ST.D_T)]),hc=ns.map(n=>[n,h_serpentin(ST.T_op,d,n/60,Di,ST.D_T)]);
+  const hcoil=h_serpentin(ST.T_op,d,ST.rpm/60,Di,ST.D_T),hn=h_nat_vertical(ST.Ts_ext,ST.T_amb,r.H_chaq),hr=ST.eps*SIGMA*(K(ST.Ts_ext)+K(ST.T_amb))*(K(ST.Ts_ext)**2+K(ST.T_amb)**2);
+  const af=aire((ST.Ts_ext+ST.T_amb)/2),ReL=ST.u_air*ST.L_pl/af.nu,hpl=(ReL<5e5?0.664*ReL**0.5:(0.037*ReL**0.8-871))*af.Pr**(1/3)*af.k/ST.L_pl;
+  verd("v3",null,`En la chaqueta controla el lado del agua: <i>h</i><sub>caldo</sub> = ${fmt(r.h_caldo,0)} contra <i>h</i><sub>agua</sub> = ${fmt(r.h_w,0)} [W/(m² K)].`);
+  figs("f3",[[r.Re_imp.toExponential(2),"<i>Re</i> del impulsor [-]"],[fmt(r.h_caldo,0),"<i>h</i> pared [W/(m² K)]"],[fmt(hcoil,0),"<i>h</i> serpentín [W/(m² K)]"],[fmt(hn.h,2),"<i>h</i> natural ext. [W/(m² K)]"],[fmt(hr,2),"<i>h</i><sub>rad</sub> ext. [W/(m² K)]"],[fmt(hpl,1),"<i>h</i> placa, viento [W/(m² K)]"],[ReL.toExponential(2),"<i>Re</i><sub>L</sub> placa ("+(ReL<5e5?"laminar":"mixto")+")"]]);
+  chart($("g3a"),{series:[{pts:hj,col:COL.v,w:3,lab:"pared (chaqueta)"},{pts:hc,col:COL.a,lab:`serpentín, <i>d</i><sub>o</sub> = ${fmt(ST.d_coil,1)} [mm]`}],xl:"<i>N</i> [rpm]",yl:"<i>h</i> [W/(m² K)]",y0:0,marks:[{x:ST.rpm,y:r.h_caldo,col:COL.v,lab:fmt(r.h_caldo,0)}]});
+  const Ts=lin(Math.max(ST.T_amb+1,26),130,50),eps=[[0.1,"Al"],[0.3,"inox."],[0.9,"pintura"]];
+  chart($("g3b"),{series:[{pts:Ts.map(t=>[t,h_nat_vertical(t,ST.T_amb,r.H_chaq).h*(t-ST.T_amb)]),col:COL.g,w:3,lab:"convección natural"}].concat(eps.map(([e,n],i)=>({pts:Ts.map(t=>[t,e*SIGMA*(K(t)**4-K(ST.T_amb)**4)]),col:[COL.a,COL.m,COL.v][i],dash:"6 4",lab:`radiación, <i>ε</i> = ${e} (${n})`}))),xl:"<i>T</i><sub>s</sub> [°C]",yl:"<i>q″</i> [W/m²]",y0:0,marks:[{x:ST.Ts_ext,y:hn.h*(ST.Ts_ext-ST.T_amb),col:COL.g}]});}
+
+// ---------- tema 4 ----------
+function t4(){const T=ST.Trad,l1=Math.min(ST.l1,ST.l2),l2=Math.max(ST.l1,ST.l2),lm=2897.8/T,Eb=SIGMA*T**4,Fb=F0lam(l2*T)-F0lam(l1*T),q=ST.epsr*SIGMA*(T**4-ST.Tsur**4),hr=ST.epsr*SIGMA*(T+ST.Tsur)*(T*T+ST.Tsur**2);
+  verd("v4",null,`A ${fmt(T,0)} [K] el pico está en ${fmt(lm,2)} [µm] y el ${fmt(Fb*100,1)} % de la emisión cae entre ${fmt(l1,2)} y ${fmt(l2,2)} [µm].`);
+  figs("f4",[[fmt(lm,2),"<i>λ</i><sub>máx</sub> [µm]"],[Eb>=1e5?(Eb/1e6).toFixed(2)+" M":fmt(Eb,0),"<i>E</i><sub>b</sub> = <i>σT</i>⁴ [W/m²]"],[fmt(Fb*100,1)+" %","<i>F</i><sub>λ1→λ2</sub>"],[Math.abs(q)>=1e5?(q/1e6).toFixed(2)+" M":fmt(q,0),"<i>q″</i><sub>neto</sub> [W/m²]"],[fmt(hr,2),"<i>h</i><sub>rad</sub> [W/(m² K)]"]]);
+  const ls=logs(0.1,100,260),ref=[[5800,"Sol"],[1500,"flama"],[400,"SIP"],[303,"fermentador"]];
+  chart($("g4"),{xlog:true,ylog:true,x:[0.1,100],y:[1e-2,1e9],band:[[l1,l2,css("--vap")||"#d9480f"]],series:ref.filter(([t])=>Math.abs(t-T)>1).map(([t,n])=>({pts:ls.map(l=>[l,planck(l,t)]),col:COL.m,w:1.2,dash:"4 4",lab:`${n} (${t} [K])`})).concat([{pts:ls.map(l=>[l,planck(l,T)]),col:COL.g,w:3,lab:`<i>T</i> = ${fmt(T,0)} [K]`}]),
+    xl:"longitud de onda, <i>λ</i> [µm]",yl:"<i>E</i><sub>λ,b</sub> [W/(m² µm)]",marks:[{x:lm,y:planck(lm,T),col:COL.g,lab:"<i>λ</i><sub>máx</sub>"}],legx:'<span style="--c:var(--vap)">banda <i>λ</i><sub>1</sub>–<i>λ</i><sub>2</sub></span>'});}
+
+// ---------- tema 5 ----------
+function t5(){const cph=agua(ST.Th_in-5).cp,cpc=agua(ST.Tc_in+3).cp,Ch=ST.m_h*cph,Cc=ST.m_c*cpc,Cm=Math.min(Ch,Cc),Cr=Cm/Math.max(Ch,Cc),UA=ST.Ux*ST.Ax,NTU=UA/Cm;
+  const ok=ST.Th_in>ST.Tc_in;const e=eNTU(NTU,Cr,ST.arr),Q=ok?e*Cm*(ST.Th_in-ST.Tc_in):NaN,Tho=ST.Th_in-Q/Ch,Tco=ST.Tc_in+Q/Cc;
+  const dcc=mldt(ST.Th_in-Tco,Tho-ST.Tc_in),dpar=mldt(ST.Th_in-ST.Tc_in,Tho-Tco),dml=ST.arr=="par"?dpar:dcc,F=ST.arr=="st"?Q/(UA*dcc):1;
+  verd("v5",ok?null:false,ok?`Se retiran ${fmt(Q/1e3,1)} [kW]: el caldo sale a ${fmt(Tho,2)} [°C] y el agua a ${fmt(Tco,2)} [°C].`:"El fluido caliente debe entrar más caliente que el frío.");
+  figs("f5",[[fmt(Q/1e3,1),"<i>Q̇</i> [kW]"],[fmt(Tho,2),"<i>T</i><sub>h,s</sub> [°C]"],[fmt(Tco,2),"<i>T</i><sub>c,s</sub> [°C]"],[fmt(e,3),"<i>ε</i> [-]"],[fmt(NTU,2),"<i>NTU</i> [-]"],[fmt(Cr,3),"<i>C</i><sub>r</sub> [-]"],[fmt(dml,2),"Δ<i>T</i><sub>ml</sub> [K]"],[ST.arr=="st"?fmt(F,3):"1","<i>F</i> [-]"]]);
+  let ph=[],pc=[];if(ok&&ST.arr!="st"){const s=ST.arr=="par"?1:-1;let th=ST.Th_in,tc=ST.arr=="par"?ST.Tc_in:Tco;const n=120,dA=ST.Ax/n;
+    for(let i=0;i<=n;i++){ph.push([i*dA,th]);pc.push([i*dA,tc]);const f=(a,b)=>[-ST.Ux*(a-b)/Ch,s*ST.Ux*(a-b)/Cc];const k1=f(th,tc),k2=f(th+dA/2*k1[0],tc+dA/2*k1[1]),k3=f(th+dA/2*k2[0],tc+dA/2*k2[1]),k4=f(th+dA*k3[0],tc+dA*k3[1]);th+=dA/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);tc+=dA/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);}}
+  else if(ok){ph=[[0,ST.Th_in],[ST.Ax,Tho]];pc=[[0,Tco],[ST.Ax,ST.Tc_in]];}
+  chart($("g5a"),{series:[{pts:ph,col:COL.v,w:3,lab:"caldo (caliente)",dash:ST.arr=="st"?"6 4":null},{pts:pc,col:COL.a,w:3,lab:"agua helada"+(ST.arr=="st"?" (solo extremos en 1-2)":""),dash:ST.arr=="st"?"6 4":null}],xl:"área, <i>A</i> [m²]",yl:"<i>T</i> [°C]",x:[0,ST.Ax]});
+  const Ns=lin(0,6,80);chart($("g5b"),{series:[["cc","contracorriente",COL.g],["st","1-2 coraza",COL.v],["par","paralelo",COL.a]].map(([k,l,c])=>({pts:Ns.map(n=>[n,n?eNTU(n,Cr,k):0]),col:c,w:k==ST.arr?3:1.5,lab:l})),xl:"<i>NTU</i> [-]",yl:"<i>ε</i> [-]",x:[0,6],y:[0,1],marks:[{x:Math.min(NTU,6),y:e,col:COL.ok,lab:"<i>ε</i> = "+fmt(e,3)}]});}
+
+// ---------- tema 6 ----------
+function t6(r){const lim=ST.m_lim>0?ST.m_lim:null,a=r.sip(null),b=lim?r.sip(lim):a,ok=Number.isFinite(a.t);
+  verd("v6",ok,ok?`El medio se calienta de ${fmt(ST.T_amb,0)} a 121 [°C] en ${fmt(b.t,0)} [min] con ${fmt(b.mv,0)} [kg] de vapor por ciclo.`:`Con ${fmt(ST.P_sip,2)} [bar abs] el vapor está a ${fmt(r.T_vap,1)} [°C]: no alcanza 121 [°C]. Suba la presión.`);
+  figs("f6",[[fmt(r.T_vap,1),"<i>T</i><sub>vap</sub> [°C]"],[fmt(r.U0.U,0),"<i>U</i> al inicio [W/(m² K)]"],[fmt(r.pico,0),"pico de vapor [kg/h]"],[fmt(a.t,0),"<i>t</i> sin límite [min]"],[lim?fmt(b.t,0):"—","<i>t</i> con válvula [min]"],[fmt(b.mv,0),"vapor por ciclo [kg]"],[fmt(b.F0,1),"<i>F</i><sub>0</sub> con 20 [min] [min]"]]);
+  chart($("g6a"),{series:[{pts:a.pts,col:COL.m,dash:"6 4",lab:"sin límite de vapor"}].concat(lim?[{pts:b.pts,col:COL.v,w:3,lab:`válvula limitada a ${fmt(lim,0)} [kg/h]`}]:[]),xl:"tiempo, <i>t</i> [min]",yl:"<i>T</i> del medio [°C]",hl:[{y:121,col:COL.bad,lab:"121 [°C]"}]});
+  const Ts=Tsat(ST.P_ev*1e3),qm=q_critico(Ts),Tr=Tsat(78e3),qr=q_critico(Tr),dE=brentq(d=>rohsenow(d,Ts,ST.Csf)-qm,0.1,200),hv=h_nusselt(ST.dTc,r.T_vap,r.H_chaq).h,hh=h_nusselt(ST.dTc,r.T_vap,0.0254,"h").h;
+  verd("v6b",null,`A ${fmt(ST.P_ev,0)} [kPa] el agua hierve a ${fmt(Ts,1)} [°C]; el flujo crítico es ${fmt(qm/1e3,0)} [kW/m²] con Δ<i>T</i><sub>e</sub> ≈ ${fmt(dE,1)} [K].`);
+  figs("f6b",[[fmt(Ts,1),"<i>T</i><sub>sat</sub> [°C]"],[fmt(qm/1e3,0),"<i>q″</i><sub>máx</sub> [kW/m²]"],[fmt(dE,1),"Δ<i>T</i><sub>e</sub> en el CHF [K]"],[fmt(hv,0),"<i>h</i> condensación, pared [W/(m² K)]"],[fmt(hh,0),"<i>h</i> condensación, tubo 1\" [W/(m² K)]"]]);
+  const ds=logs(1,60,80);chart($("g6b"),{xlog:true,ylog:true,x:[1,60],y:[1e2,1e7],series:(Math.abs(ST.P_ev-78)<1?[]:[{pts:ds.map(d=>[d,rohsenow(d,Tr,ST.Csf)]),col:COL.m,dash:"6 4",lab:"78 [kPa] (CDMX)"}]).concat([{pts:ds.map(d=>[d,rohsenow(d,Ts,ST.Csf)]),col:COL.a,w:3,lab:`${fmt(ST.P_ev,0)} [kPa]`}]),hl:[{y:qm,col:COL.a,lab:"<i>q″</i><sub>máx</sub>"},{y:qr,col:COL.m}],xl:"Δ<i>T</i><sub>e</sub> = <i>T</i><sub>s</sub> − <i>T</i><sub>sat</sub> [K]",yl:"<i>q″</i> [W/m²]",marks:[{x:dE,y:qm,col:COL.a}]});}
+
+// ---------- arranque ----------
+ctl("c1",[["V","Volumen de trabajo, <i>V</i> [m³]",0.2,20,0.1],["D_T","Diámetro del tanque, <i>D</i><sub>T</sub> [m]",0.4,3,0.05],["T_op","Temperatura del cultivo, <i>T</i> [°C]",20,45,0.5],["OUR","Consumo de O₂, <i>OUR</i> [mmol/(L h)]",5,200,1],["rpm","Agitador, <i>N</i> [rpm]",30,360,5],["vvm","Aireación [vvm]",0.1,2,0.1],["T_amb","Aire ambiente, <i>T</i><sub>amb</sub> [°C]",0,40,0.5],["HR","Humedad relativa, <i>HR</i> [%]",5,95,1],["Tw_in","Agua de torre, entrada <i>T</i><sub>w,e</sub> [°C]",5,35,0.5],["Tw_out","Agua de torre, salida <i>T</i><sub>w,s</sub> [°C]",6,40,0.5],["P_sip","Vapor de SIP, <i>P</i> [bar abs]",1.5,6,0.1]]);
+ctl("c2a",[["e_ais","Espesor de lana mineral, <i>e</i> [mm]",5,120,1]]);
+ctl("c2b",[["Lc","Longitud característica, <i>L</i><sub>c</sub> [mm]",0.5,100,0.5],["kt","Conductividad, <i>k</i> [W/(m K)]",0.05,50,0.01],["rhot","Densidad, <i>ρ</i> [kg/m³]",50,9000,10],["cpt","Calor específico, <i>c</i><sub>p</sub> [J/(kg K)]",300,4500,10],["ht","Coeficiente, <i>h</i> [W/(m² K)]",5,10000,5],["Ti","Temperatura inicial, <i>T</i><sub>i</sub> [°C]",0,130,0.5],["Tinf","Temperatura del medio, <i>T</i><sub>∞</sub> [°C]",0,140,0.5],["Tobj","Temperatura objetivo del centro [°C]",0,140,0.5],["tmax","Tiempo mostrado [min]",0.05,300,0.05]]);
+ctl("c3a",[["d_coil","Tubo de serpentín, <i>d</i><sub>o</sub> [mm]",15,120,0.1]]);
+ctl("c3b",[["Ts_ext","Temperatura de la superficie, <i>T</i><sub>s</sub> [°C]",26,130,0.5],["u_air","Viento sobre placa, <i>u</i> [m/s]",0.2,15,0.1],["L_pl","Longitud de la placa, <i>L</i> [m]",0.2,5,0.1]]);
+ctl("c4",[["Trad","Temperatura, <i>T</i> [K]",250,6000,1],["l1","<i>λ</i><sub>1</sub> [µm]",0.1,50,0.05],["l2","<i>λ</i><sub>2</sub> [µm]",0.1,100,0.05],["epsr","Emisividad, <i>ε</i> [-]",0.02,1,0.01],["Tsur","Alrededores, <i>T</i><sub>alr</sub> [K]",200,400,1]]);
+ctl("c5",[["m_h","Caldo, <i>ṁ</i><sub>h</sub> [kg/s]",0.05,5,0.005],["Th_in","Caldo entra, <i>T</i><sub>h,e</sub> [°C]",10,90,0.5],["m_c","Agua helada, <i>ṁ</i><sub>c</sub> [kg/s]",0.05,8,0.05],["Tc_in","Agua entra, <i>T</i><sub>c,e</sub> [°C]",0,40,0.5],["Ux","Coeficiente global, <i>U</i> [W/(m² K)]",50,5000,5],["Ax","Área, <i>A</i> [m²]",0.1,30,0.01]]);
+ctl("c6a",[["m_lim","Límite de la válvula de vapor [kg/h] (0 = sin límite)",0,2000,10]]);
+ctl("c6b",[["P_ev","Presión de ebullición, <i>P</i> [kPa]",10,500,1],["Csf","Constante de superficie, <i>C</i><sub>sf</sub> [-]",0.006,0.02,0.001],["dTc","Δ<i>T</i> de la película de condensado [K]",0.5,40,0.5]]);
+$("pre2").innerHTML=[["sustrato","Capa de sustrato"],["bolsa","Bolsa de grano"],["perla","Perla de alginato"]].map(([k,l])=>`<button data-p="${k}">${l}</button>`).join("");
+const PRE2={sustrato:{geo:"placa",Lc:20,kt:0.3,rhot:600,cpt:2500,ht:500,Ti:25,Tinf:121,Tobj:120,tmax:120},bolsa:{geo:"cilindro",Lc:40,kt:0.3,rhot:600,cpt:2500,ht:500,Ti:25,Tinf:121,Tobj:120,tmax:180},perla:{geo:"esfera",Lc:1.5,kt:0.58,rhot:1020,cpt:4000,ht:4500,Ti:4,Tinf:30,Tobj:29.5,tmax:0.5}};
+$("pre2").addEventListener("click",ev=>{const k=ev.target.dataset&&ev.target.dataset.p;if(!k)return;Object.assign(ST,PRE2[k]);save();syncAll();render();});
+$("pre4").innerHTML=[[5800,"Sol",0.4,0.7],[1500,"Flama",1,5],[400,"Chaqueta SIP",2.7,100],[303,"Fermentador",2.7,100]].map(([t,l,a,b])=>`<button data-t="${t}" data-a="${a}" data-b="${b}">${l}</button>`).join("");
+$("pre4").addEventListener("click",ev=>{const d=ev.target.dataset;if(!d||!d.t)return;ST.Trad=+d.t;ST.l1=+d.a;ST.l2=+d.b;save();syncAll();render();});
+for(const id of["eps","geo","arr"])$(id).addEventListener("change",ev=>{ST[id]=id=="eps"?+ev.target.value:ev.target.value;save();render();});
+$("reset").addEventListener("click",()=>{ST={...DEF};save();syncAll();render();});
+const TABS=["balance","conduccion","conveccion","radiacion","intercambiadores","cambio-fase"];
+let cur="balance";
+function route(){const h=location.hash.slice(1);cur=TABS.includes(h)?h:"balance";for(const t of TABS)$("t-"+t).classList.toggle("on",t==cur);for(const a of $("nav").querySelectorAll("a"))a.setAttribute("aria-current",a.getAttribute("href")=="#"+cur);render();}
+function render(){let r;try{r=reactor(ST);}catch(e){r=null;}
+  try{if(cur=="balance")t1(r);else if(cur=="conduccion")t2(r);else if(cur=="conveccion")t3(r);else if(cur=="radiacion")t4();else if(cur=="intercambiadores")t5();else t6(r);}catch(e){console.error(e);}}
+window.addEventListener("hashchange",route);
+syncAll();route();
+})();
+</script>
+</body></html>
